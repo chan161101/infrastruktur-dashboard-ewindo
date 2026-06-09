@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Infrastruktur — PT Ewindo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f172a;--bg2:#1e293b;--bg3:#334155;
+  --card:#1e293b;--border:#334155;
+  --text:#f1f5f9;--muted:#94a3b8;
+  --blue:#3b82f6;--green:#22c55e;--yellow:#f59e0b;
+  --purple:#a855f7;--orange:#f97316;--red:#ef4444;--teal:#14b8a6;
+  --radius:12px;--shadow:0 4px 24px rgba(0,0,0,0.3);
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.topbar h1{font-size:16px;font-weight:600}
+.topbar span{font-size:12px;color:var(--muted)}
+.sync-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px;transition:.2s}
+.sync-btn:hover{background:var(--blue);border-color:var(--blue)}
+.sync-btn.loading svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.main{padding:20px 24px;max-width:1400px;margin:0 auto}
+.setup-banner{background:linear-gradient(135deg,#1e3a5f,#1e293b);border:1px solid var(--blue);border-radius:var(--radius);padding:20px 24px;margin-bottom:20px;display:flex;align-items:flex-start;gap:16px}
+.setup-banner.hidden{display:none}
+.setup-icon{font-size:28px;flex-shrink:0}
+.setup-content h3{font-size:15px;font-weight:600;margin-bottom:6px}
+.setup-content p{font-size:13px;color:var(--muted);line-height:1.6}
+.setup-input{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.setup-input input{flex:1;min-width:260px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:9px 14px;border-radius:8px;font-size:13px}
+.setup-input input::placeholder{color:var(--muted)}
+.setup-input button{background:var(--blue);border:none;color:#fff;padding:9px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)}
+.kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.kpi-value{font-size:28px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+@media(max-width:768px){.charts-grid{grid-template-columns:1fr}}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.chart-card h3{font-size:14px;font-weight:600;margin-bottom:16px;color:var(--muted)}
+.chart-wrap{position:relative;height:260px}
+.table-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.table-header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--border)}
+.table-header h3{font-size:14px;font-weight:600}
+.table-controls{display:flex;gap:8px;flex-wrap:wrap}
+.table-controls select,.table-controls input{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:13px}
+.btn-add{background:var(--blue);border:none;color:#fff;padding:7px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.btn-add:hover{opacity:.9}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--bg3)}
+th{padding:11px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.03)}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-meja{background:#1d3a5f;color:#60a5fa}
+.badge-kursi{background:#14532d;color:#4ade80}
+.badge-lemari{background:#451a03;color:#fbbf24}
+.badge-rak{background:#2e1065;color:#c084fc}
+.badge-laci{background:#431407;color:#fb923c}
+.badge-lain{background:#1e293b;color:#94a3b8}
+.action-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin-right:4px;transition:.2s}
+.action-btn:hover{border-color:var(--blue);color:var(--blue)}
+.action-btn.del:hover{border-color:var(--red);color:var(--red)}
+.pagination{padding:12px 20px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.page-btns{display:flex;gap:6px}
+.page-btns button{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+.page-btns button:hover{background:var(--blue);border-color:var(--blue)}
+.page-btns button:disabled{opacity:.4;cursor:not-allowed}
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay.hidden{display:none}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:28px;width:100%;max-width:500px;box-shadow:var(--shadow)}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:20px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.form-group input,.form-group select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:14px}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--blue)}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.btn-cancel{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:9px 20px;border-radius:8px;cursor:pointer;font-size:14px}
+.btn-save{background:var(--blue);border:none;color:#fff;padding:9px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;font-size:13px;z-index:999;transform:translateY(100px);opacity:0;transition:.3s;max-width:320px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:var(--green);color:var(--green)}
+.toast.error{border-color:var(--red);color:var(--red)}
+.loading-overlay{position:fixed;inset:0;background:rgba(15,23,42,.8);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.loading-overlay.hidden{display:none}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p style="color:var(--muted);font-size:14px">Memuat data dari Google Sheets...</p>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">E</div>
+    <div>
+      <h1>Infrastruktur PT Ewindo</h1>
+      <span id="lastSync">Belum tersinkronisasi</span>
+    </div>
+  </div>
+  <button class="sync-btn" onclick="loadAll()" id="syncBtn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+    Refresh
+  </button>
+</div>
+
+<div class="main">
+
+  <!-- Setup Banner -->
+  <div class="setup-banner" id="setupBanner">
+    <div class="setup-icon">⚙️</div>
+    <div class="setup-content">
+      <h3>Hubungkan ke Google Sheets</h3>
+      <p>Masukkan URL Apps Script yang sudah kamu deploy dari Google Sheets. Ikuti panduan di file <code>CARA_SETUP.txt</code> yang disertakan.</p>
+      <div class="setup-input">
+        <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/XXXXX/exec">
+        <button onclick="saveApiUrl()">Simpan & Hubungkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi" style="--accent:var(--blue)">
+      <div class="kpi-label">Total Item</div>
+      <div class="kpi-value" id="kpiTotal">—</div>
+      <div class="kpi-sub">semua infrastruktur</div>
+    </div>
+    <div class="kpi" style="--accent:var(--teal)">
+      <div class="kpi-label">Total Lokasi</div>
+      <div class="kpi-value" id="kpiLokasi">—</div>
+      <div class="kpi-sub">area/ruangan</div>
+    </div>
+    <div class="kpi" style="--accent:#3b82f6">
+      <div class="kpi-label">Meja</div>
+      <div class="kpi-value" id="kpiMeja">—</div>
+      <div class="kpi-sub">item</div>
+    </div>
+    <div class="kpi" style="--accent:var(--green)">
+      <div class="kpi-label">Kursi</div>
+      <div class="kpi-value" id="kpiKursi">—</div>
+      <div class="kpi-sub">item</div>
+    </div>
+    <div class="kpi" style="--accent:var(--yellow)">
+      <div class="kpi-label">Lemari</div>
+      <div class="kpi-value" id="kpiLemari">—</div>
+      <div class="kpi-sub">item</div>
+    </div>
+    <div class="kpi" style="--accent:var(--purple)">
+      <div class="kpi-label">Rak</div>
+      <div class="kpi-value" id="kpiRak">—</div>
+      <div class="kpi-sub">item</div>
+    </div>
+    <div class="kpi" style="--accent:var(--orange)">
+      <div class="kpi-label">Laci</div>
+      <div class="kpi-value" id="kpiLaci">—</div>
+      <div class="kpi-sub">item</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>DISTRIBUSI PER LOKASI</h3>
+      <div class="chart-wrap"><canvas id="chartLokasi" role="img" aria-label="Bar chart distribusi item per lokasi">Distribusi infrastruktur per lokasi.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>KOMPOSISI PER KATEGORI</h3>
+      <div class="chart-wrap"><canvas id="chartKat" role="img" aria-label="Doughnut chart komposisi kategori">Komposisi kategori infrastruktur.</canvas></div>
+    </div>
+  </div>
+
+  <!-- Data Table -->
+  <div class="table-section">
+    <div class="table-header">
+      <h3>DATA INFRASTRUKTUR</h3>
+      <div class="table-controls">
+        <input type="text" id="searchInput" placeholder="🔍  Cari..." oninput="onFilter()" style="width:180px">
+        <select id="filterLok" onchange="onFilter()"><option value="all">Semua Lokasi</option></select>
+        <select id="filterKat" onchange="onFilter()">
+          <option value="all">Semua Kategori</option>
+          <option>Meja</option><option>Kursi</option><option>Lemari</option>
+          <option>Rak</option><option>Laci</option><option>Lain</option>
+        </select>
+        <button class="btn-add" onclick="openModal()">+ Tambah</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>No. Identifikasi</th>
+            <th>Spesifikasi</th>
+            <th>Lokasi</th>
+            <th>Jumlah</th>
+            <th>Frekuensi</th>
+            <th>Kategori</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span id="pageInfo">—</span>
+      <div class="page-btns">
+        <button id="btnPrev" onclick="changePage(-1)" disabled>← Prev</button>
+        <button id="btnNext" onclick="changePage(1)" disabled>Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah/Edit -->
+<div class="overlay hidden" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Tambah Data</h2>
+    <div class="form-group">
+      <label>No. Identifikasi</label>
+      <input type="text" id="fId" placeholder="cth: 01/MJ/KPA/GA2/26">
+    </div>
+    <div class="form-group">
+      <label>Spesifikasi</label>
+      <input type="text" id="fSpek" placeholder="cth: Meja Kerja Partisi">
+    </div>
+    <div class="form-group">
+      <label>Lokasi</label>
+      <select id="fLokasi"><option value="">-- Pilih Lokasi --</option></select>
+    </div>
+    <div class="form-group">
+      <label>Jumlah</label>
+      <input type="number" id="fJumlah" placeholder="cth: 3" min="1">
+    </div>
+    <div class="form-group">
+      <label>Frekuensi Perawatan</label>
+      <select id="fFrekuensi">
+        <option>6 Bulan Sekali</option>
+        <option>3 Bulan Sekali</option>
+        <option>1 Bulan Sekali</option>
+        <option>1 Tahun Sekali</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Batal</button>
+      <button class="btn-save" onclick="saveData()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────
+let API_URL = localStorage.getItem("ewindo_api_url") || "";
+let currentPage = 1;
+let totalPages = 1;
+let currentFilters = {};
+let editRowNum = null;
+let chartLok = null, chartKat = null;
+
+// ── Init ──────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  if (API_URL) {
+    document.getElementById("setupBanner").classList.add("hidden");
+    document.getElementById("apiUrlInput").value = API_URL;
+    loadAll();
+  } else {
+    document.getElementById("loadingOverlay").classList.add("hidden");
+  }
+});
+
+function saveApiUrl() {
+  const val = document.getElementById("apiUrlInput").value.trim();
+  if (!val.startsWith("https://script.google.com")) {
+    showToast("URL tidak valid. Harus diawali https://script.google.com", "error"); return;
+  }
+  API_URL = val;
+  localStorage.setItem("ewindo_api_url", API_URL);
+  document.getElementById("setupBanner").classList.add("hidden");
+  loadAll();
+}
+
+// ── Load all data ─────────────────────────────────────────────
+async function loadAll() {
+  if (!API_URL) return;
+  const btn = document.getElementById("syncBtn");
+  btn.classList.add("loading");
+  document.getElementById("loadingOverlay").classList.remove("hidden");
+  try {
+    await Promise.all([loadSummary(), loadChartLokasi(), loadChartKat(), loadTable()]);
+    document.getElementById("lastSync").textContent = "Disinkronkan: " + new Date().toLocaleTimeString("id-ID");
+  } catch(e) {
+    showToast("Gagal memuat data: " + e.message, "error");
+  } finally {
+    btn.classList.remove("loading");
+    document.getElementById("loadingOverlay").classList.add("hidden");
+  }
+}
+
+async function api(params) {
+  const url = new URL(API_URL);
+  Object.keys(params).forEach(k => url.searchParams.set(k, params[k]));
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+async function apiPost(body) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+// ── KPI Summary ───────────────────────────────────────────────
+async function loadSummary() {
+  const d = await api({ action: "getSummary" });
+  document.getElementById("kpiTotal").textContent  = d.totalItem?.toLocaleString() || "0";
+  document.getElementById("kpiLokasi").textContent = d.totalLokasi || "0";
+  document.getElementById("kpiMeja").textContent   = d.meja || "0";
+  document.getElementById("kpiKursi").textContent  = d.kursi || "0";
+  document.getElementById("kpiLemari").textContent = d.lemari || "0";
+  document.getElementById("kpiRak").textContent    = d.rak || "0";
+  document.getElementById("kpiLaci").textContent   = d.laci || "0";
+}
+
+// ── Charts ────────────────────────────────────────────────────
+async function loadChartLokasi() {
+  const data = await api({ action: "getRekapLok" });
+  const labels = data.map(d => d.lokasi);
+  const vals   = data.map(d => d.total);
+  const ctx = document.getElementById("chartLokasi").getContext("2d");
+  if (chartLok) chartLok.destroy();
+  chartLok = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{ data: vals, backgroundColor: "#3b82f6", borderRadius: 6, borderSkipped: false }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: "y",
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "#1e293b" } },
+        y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+async function loadChartKat() {
+  const data = await api({ action: "getRekapKat" });
+  const colors = ["#3b82f6","#22c55e","#f59e0b","#a855f7","#f97316","#94a3b8"];
+  const ctx = document.getElementById("chartKat").getContext("2d");
+  if (chartKat) chartKat.destroy();
+  chartKat = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: data.map(d => d.kategori),
+      datasets: [{ data: data.map(d => d.jumlah), backgroundColor: colors, borderWidth: 2, borderColor: "#1e293b" }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: "60%",
+      plugins: {
+        legend: { position: "right", labels: { color: "#94a3b8", font: { size: 12 }, padding: 16, boxWidth: 12 } }
+      }
+    }
+  });
+}
+
+// ── Table ─────────────────────────────────────────────────────
+async function loadTable() {
+  const params = {
+    action: "getData",
+    page: currentPage,
+    pageSize: 20,
+    ...currentFilters
+  };
+  const res = await api(params);
+  renderTable(res.data);
+  totalPages = res.totalPages;
+  document.getElementById("pageInfo").textContent =
+    `Menampilkan ${((currentPage-1)*20)+1}–${Math.min(currentPage*20, res.total)} dari ${res.total} item`;
+  document.getElementById("btnPrev").disabled = currentPage <= 1;
+  document.getElementById("btnNext").disabled = currentPage >= totalPages;
+
+  // Populate lokasi filter
+  const lokData = await api({ action: "getRekapLok" });
+  const sel = document.getElementById("filterLok");
+  const cur = sel.value;
+  sel.innerHTML = '<option value="all">Semua Lokasi</option>';
+  lokData.forEach(l => {
+    const o = document.createElement("option");
+    o.value = o.text = l.lokasi;
+    sel.appendChild(o);
+  });
+  sel.value = cur;
+
+  // Populate modal lokasi
+  const mSel = document.getElementById("fLokasi");
+  mSel.innerHTML = '<option value="">-- Pilih Lokasi --</option>';
+  lokData.forEach(l => {
+    const o = document.createElement("option");
+    o.value = o.text = l.lokasi;
+    mSel.appendChild(o);
+  });
+}
+
+function renderTable(rows) {
+  const badge = {Meja:"badge-meja",Kursi:"badge-kursi",Lemari:"badge-lemari",Rak:"badge-rak",Laci:"badge-laci",Lain:"badge-lain"};
+  document.getElementById("tableBody").innerHTML = rows.map(r => `
+    <tr>
+      <td style="color:var(--muted)">${r.no}</td>
+      <td style="font-family:monospace;font-size:12px">${r.id || ""}</td>
+      <td>${r.spek || ""}</td>
+      <td>${r.lokasi || ""}</td>
+      <td style="text-align:center;font-weight:600">${r.jumlah || "—"}</td>
+      <td style="color:var(--muted);font-size:12px">${r.frekuensi || ""}</td>
+      <td><span class="badge ${badge[r.kategori]||'badge-lain'}">${r.kategori||""}</span></td>
+      <td>
+        <button class="action-btn" onclick='openEdit(${JSON.stringify(r)})'>Edit</button>
+        <button class="action-btn del" onclick="confirmDelete(${r.rowNum})">Hapus</button>
+      </td>
+    </tr>`).join("");
+}
+
+function onFilter() {
+  currentPage = 1;
+  currentFilters = {
+    search: document.getElementById("searchInput").value,
+    lokasi: document.getElementById("filterLok").value,
+    kategori: document.getElementById("filterKat").value
+  };
+  loadTable();
+}
+
+function changePage(d) {
+  currentPage += d;
+  loadTable();
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+function openModal() {
+  editRowNum = null;
+  document.getElementById("modalTitle").textContent = "Tambah Data Baru";
+  document.getElementById("fId").value = "";
+  document.getElementById("fSpek").value = "";
+  document.getElementById("fLokasi").value = "";
+  document.getElementById("fJumlah").value = "";
+  document.getElementById("fFrekuensi").value = "6 Bulan Sekali";
+  document.getElementById("modalOverlay").classList.remove("hidden");
+}
+
+function openEdit(row) {
+  editRowNum = row.rowNum;
+  document.getElementById("modalTitle").textContent = "Edit Data";
+  document.getElementById("fId").value = row.id || "";
+  document.getElementById("fSpek").value = row.spek || "";
+  document.getElementById("fLokasi").value = row.lokasi || "";
+  document.getElementById("fJumlah").value = row.jumlah || "";
+  document.getElementById("fFrekuensi").value = row.frekuensi || "6 Bulan Sekali";
+  document.getElementById("modalOverlay").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("modalOverlay").classList.add("hidden");
+}
+
+async function saveData() {
+  const data = {
+    id:        document.getElementById("fId").value.trim(),
+    spek:      document.getElementById("fSpek").value.trim(),
+    lokasi:    document.getElementById("fLokasi").value,
+    jumlah:    document.getElementById("fJumlah").value,
+    frekuensi: document.getElementById("fFrekuensi").value
+  };
+  if (!data.id || !data.spek || !data.lokasi) {
+    showToast("Lengkapi No. Identifikasi, Spesifikasi, dan Lokasi", "error"); return;
+  }
+  try {
+    let res;
+    if (editRowNum) {
+      res = await apiPost({ action: "updateRow", rowNum: editRowNum, data });
+    } else {
+      res = await apiPost({ action: "addRow", data });
+    }
+    if (res.success) {
+      showToast(res.message, "success");
+      closeModal();
+      loadAll();
+    } else {
+      showToast(res.error || "Gagal menyimpan", "error");
+    }
+  } catch(e) {
+    showToast("Error: " + e.message, "error");
+  }
+}
+
+async function confirmDelete(rowNum) {
+  if (!confirm("Yakin hapus data ini?")) return;
+  try {
+    const res = await apiPost({ action: "deleteRow", rowNum });
+    if (res.success) { showToast(res.message, "success"); loadAll(); }
+    else showToast(res.error || "Gagal hapus", "error");
+  } catch(e) {
+    showToast("Error: " + e.message, "error");
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(msg, type = "success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast " + type + " show";
+  setTimeout(() => t.classList.remove("show"), 3500);
+}
+</script>
+</body>
+</html>
